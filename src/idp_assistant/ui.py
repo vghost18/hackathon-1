@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import io
 import math
+import os
+import base64
 import zipfile
 import webbrowser
 from dataclasses import replace
@@ -51,16 +53,203 @@ def _reset_session():
     st.session_state.force_fresh_ingest=True
     st.session_state.reset_nonce=st.session_state.get("reset_nonce",0)+1
 
+def _background_css_url() -> str | None:
+    image_path=os.getenv("APP_BG_IMAGE_PATH","assets/background.jpg").strip()
+    if not image_path:
+        return None
+    try:
+        ext=os.path.splitext(image_path)[1].lower()
+        mime="image/png" if ext==".png" else "image/jpeg"
+        with open(image_path,"rb") as file:
+            encoded=base64.b64encode(file.read()).decode("ascii")
+        return f"data:{mime};base64,{encoded}"
+    except Exception:
+        return None
+
 def _style():
+    bg_url=_background_css_url()
+    background_layer=(f'url("{bg_url}") center center / cover no-repeat fixed,' if bg_url else "")
     st.markdown("""<style>
-    .stApp {background:linear-gradient(135deg,#010101,#0E287C)}
-    [data-testid="stSidebar"] {background:#101827}
-    [data-testid="stSidebar"] * {color:#f8fafc}
-    .hero {padding:1.4rem 0 .5rem}.hero h1{margin:0;color:#E0E3EB}.hero p{color:#B8BCC2;font-size:1.05rem}
-    .doc-chip{padding:.6rem .8rem;border-radius:10px;background:#e0e7ff;color:#3730a3;font-weight:600}
-    .stButton>button {border-radius:9px;border:0;background:#4f46e5;color:white;font-weight:600}
-    [data-testid="stChatMessage"] {border-radius:14px}
-    </style>""",unsafe_allow_html=True)
+    :root{
+      --bg-1:#0b1020;
+      --bg-2:#121c36;
+      --bg-3:#1a2647;
+      --glass:rgba(255,255,255,.08);
+      --glass-strong:rgba(255,255,255,.12);
+      --glass-soft:rgba(255,255,255,.05);
+      --glass-border:rgba(255,255,255,.16);
+      --text:#e8eefc;
+      --muted:#b5c2df;
+      --accent:#7fa3ff;
+      --accent-2:#6fd4c5;
+      --danger:#f2a2ad;
+      --warning:#f5d08a;
+      --success:#8ee0b3;
+      --shadow:0 10px 28px rgba(5,10,24,.32);
+      --radius-xl:18px;
+      --radius-lg:14px;
+      --radius-md:12px;
+    }
+
+    .stApp{
+      background:
+        linear-gradient(rgba(9,14,28,.70), rgba(9,14,28,.76)),
+        __DOCUMIND_BG_LAYER__
+        radial-gradient(1100px 560px at 10% 0%, rgba(111,150,255,.18), transparent 58%),
+        radial-gradient(920px 480px at 94% 10%, rgba(96,211,195,.12), transparent 56%),
+        linear-gradient(145deg,var(--bg-1),var(--bg-2) 54%,var(--bg-3));
+      color:var(--text);
+    }
+
+    .main .block-container{
+      padding-top:1.2rem;
+      padding-bottom:1.6rem;
+    }
+
+    [data-testid="stSidebar"]{
+      background:linear-gradient(180deg, rgba(15,23,42,.78), rgba(23,34,59,.70));
+      border-right:1px solid rgba(255,255,255,.10);
+      backdrop-filter: blur(14px) saturate(122%);
+      -webkit-backdrop-filter: blur(14px) saturate(122%);
+    }
+    [data-testid="stSidebar"] *{color:var(--text)!important;}
+
+    .hero{
+      padding:1rem 1rem .72rem;
+      border-radius:var(--radius-xl);
+      margin-bottom:.7rem;
+      background:linear-gradient(145deg, var(--glass-strong), var(--glass-soft));
+      border:1px solid var(--glass-border);
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(12px) saturate(126%);
+      -webkit-backdrop-filter: blur(12px) saturate(126%);
+    }
+    .hero h1{
+      margin:0;
+      color:var(--text);
+      font-weight:700;
+      letter-spacing:.15px;
+      font-size:1.72rem;
+    }
+    .hero p{
+      color:var(--muted);
+      font-size:1rem;
+      margin:.36rem 0 0;
+      line-height:1.42;
+    }
+
+    .doc-chip{
+      padding:.64rem .9rem;
+      border-radius:var(--radius-md);
+      background:linear-gradient(145deg, rgba(127,163,255,.16), rgba(111,212,197,.10));
+      color:var(--text);
+      border:1px solid rgba(255,255,255,.20);
+      font-weight:600;
+      box-shadow:0 6px 18px rgba(8,16,38,.28);
+      backdrop-filter: blur(9px) saturate(124%);
+      -webkit-backdrop-filter: blur(9px) saturate(124%);
+    }
+
+    [data-testid="stChatMessage"]{
+      border-radius:var(--radius-lg);
+      background:linear-gradient(145deg, rgba(255,255,255,.085), rgba(255,255,255,.045));
+      border:1px solid rgba(255,255,255,.15);
+      box-shadow:0 6px 18px rgba(6,12,29,.22);
+      backdrop-filter: blur(9px) saturate(116%);
+      -webkit-backdrop-filter: blur(9px) saturate(116%);
+    }
+
+    [data-testid="stExpander"]{
+      border:1px solid rgba(255,255,255,.14)!important;
+      border-radius:var(--radius-lg)!important;
+      background:linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.035))!important;
+      box-shadow:0 8px 20px rgba(7,13,31,.20)!important;
+      backdrop-filter: blur(10px) saturate(116%);
+      -webkit-backdrop-filter: blur(10px) saturate(116%);
+    }
+
+    [data-testid="stDataFrame"], [data-testid="stTable"]{
+      border-radius:var(--radius-md);
+      border:1px solid rgba(255,255,255,.14);
+      overflow:hidden;
+      box-shadow:0 6px 16px rgba(7,12,28,.18);
+      background:rgba(13,20,40,.28);
+    }
+
+    .stButton>button, .stDownloadButton>button{
+      border-radius:var(--radius-md);
+      border:1px solid rgba(255,255,255,.20);
+      background:linear-gradient(145deg, rgba(127,163,255,.82), rgba(111,212,197,.76));
+      color:#09122a;
+      font-weight:700;
+      letter-spacing:.1px;
+      box-shadow:0 7px 16px rgba(24,40,82,.33);
+      transition:transform .16s ease, box-shadow .16s ease, filter .16s ease;
+    }
+    .stButton>button:hover, .stDownloadButton>button:hover{
+      transform:translateY(-1px);
+      box-shadow:0 10px 20px rgba(24,40,82,.39);
+      filter:brightness(1.02);
+    }
+
+    .stLinkButton>a{
+      border-radius:var(--radius-md)!important;
+      border:1px solid rgba(255,255,255,.20)!important;
+      background:linear-gradient(145deg, rgba(127,163,255,.24), rgba(111,212,197,.18))!important;
+      color:var(--text)!important;
+      font-weight:600!important;
+      box-shadow:0 6px 14px rgba(15,24,50,.24);
+    }
+
+    .stTextInput input,
+    .stTextArea textarea,
+    .stSelectbox div[data-baseweb="select"]>div,
+    .stNumberInput input{
+      background:rgba(255,255,255,.09)!important;
+      border:1px solid rgba(255,255,255,.17)!important;
+      color:var(--text)!important;
+      border-radius:var(--radius-md)!important;
+      backdrop-filter: blur(8px) saturate(114%);
+      -webkit-backdrop-filter: blur(8px) saturate(114%);
+    }
+    .stTextInput input::placeholder,
+    .stTextArea textarea::placeholder{
+      color:#9fb0d4!important;
+    }
+
+    .stTabs [role="tablist"]{
+      gap:.34rem;
+      border-bottom:1px solid rgba(255,255,255,.14);
+    }
+    .stTabs [role="tab"]{
+      border-radius:10px 10px 0 0;
+      background:rgba(255,255,255,.06);
+      color:var(--text);
+      border:1px solid rgba(255,255,255,.13);
+      border-bottom:0;
+      padding:.4rem .78rem;
+    }
+    .stTabs [aria-selected="true"]{
+      background:linear-gradient(145deg, rgba(127,163,255,.22), rgba(111,212,197,.16));
+      color:#f5f8ff;
+    }
+
+    .stAlert{
+      border-radius:12px!important;
+      border:1px solid rgba(255,255,255,.18)!important;
+      backdrop-filter: blur(8px) saturate(112%);
+      -webkit-backdrop-filter: blur(8px) saturate(112%);
+    }
+
+    .stMarkdown, label, p, span, div{color:var(--text);}
+    .stCaption{color:var(--muted)!important;}
+
+    @supports not ((backdrop-filter: blur(2px))){
+      [data-testid="stSidebar"], .hero, [data-testid="stChatMessage"], [data-testid="stExpander"]{
+        background:rgba(18,28,52,.90)!important;
+      }
+    }
+    </style>""".replace("__DOCUMIND_BG_LAYER__", background_layer),unsafe_allow_html=True)
 
 def _sidebar(settings):
     with st.sidebar:
