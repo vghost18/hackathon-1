@@ -74,6 +74,8 @@ def _sidebar(settings):
         st.divider()
         if st.button("💬 Chat", width="stretch"): st.session_state.view="Chat"; st.rerun()
         if st.button("▣ Document library", width="stretch"): st.session_state.view="Library"; st.rerun()
+        if settings.axet_agent_url:
+            st.link_button("🤖 DocuMind Agent", url=settings.axet_agent_url, use_container_width=True)
         st.divider()
         st.session_state.local_mode=st.toggle("LOCAL",value=st.session_state.get("local_mode",False),help="Run extraction locally and disable chat.")
         provider=(settings.model_provider or "openai").lower()
@@ -442,5 +444,7 @@ def _library(db):
 
 def render_application(settings):
     _init(); _style(); _sidebar(settings)
-    if st.session_state.view=="Library": _library(settings.database_path)
-    else: _chat(settings,settings.database_path)
+    if st.session_state.view=="Library":
+        _library(settings.database_path)
+    else:
+        _chat(settings,settings.database_path)

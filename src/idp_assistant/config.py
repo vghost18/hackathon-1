@@ -31,6 +31,8 @@ class Settings:
     ms_tenant_id: str | None = None
     ms_client_secret: str | None = None
     ms_sender_user: str | None = None
+    axet_embed_enabled: bool = False
+    axet_agent_url: str | None = None
 
     @property
     def gemini_configured(self) -> bool:
@@ -54,6 +56,9 @@ def load_settings(data_dir: str | Path | None = None) -> Settings:
     openai_model = os.getenv("OPENAI_MODEL", DEFAULT_OPENAI_MODEL).strip() or DEFAULT_OPENAI_MODEL
     model_provider = (os.getenv("MODEL_PROVIDER", DEFAULT_MODEL_PROVIDER).strip().lower() or DEFAULT_MODEL_PROVIDER)
 
+    axet_embed_enabled=(os.getenv("AXET_EMBED_ENABLED","false").strip().lower() in {"1","true","yes","on"})
+    axet_agent_url=os.getenv("AXET_AGENT_URL","").strip() or None
+
     return Settings(
         data_dir=selected_data_dir,
         database_path=selected_data_dir / "documind.sqlite3",
@@ -66,4 +71,6 @@ def load_settings(data_dir: str | Path | None = None) -> Settings:
         ms_tenant_id=os.getenv("MS_TENANT_ID","").strip() or None,
         ms_client_secret=os.getenv("MS_CLIENT_SECRET","").strip() or None,
         ms_sender_user=os.getenv("MS_SENDER_USER","").strip() or None,
+        axet_embed_enabled=axet_embed_enabled,
+        axet_agent_url=axet_agent_url,
     )
